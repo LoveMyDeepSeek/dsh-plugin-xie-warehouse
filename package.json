@@ -1,0 +1,48 @@
+{
+  "name": "@xie/xie-warehouse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.js",
+  "description": "Xie 插件仓库：从 GitHub 源安装与更新 DSH 插件，展示软件信息、平台兼容性与 Release 更新日志；WebUI 仅出现在插件自身设置页。",
+  "exports": {
+    ".": "./src/index.js",
+    "./host": "./src/index.js",
+    "./client": "./client.js",
+    "./typert": "./src/typert.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "client.js",
+    "cordis.patch.yml",
+    "dsh-warehouse.json",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "INSTALL.md"
+  ],
+  "engines": {
+    "dsh": ">=0.4.0-rc.1"
+  },
+  "dshPlugin": {
+    "id": "dsh-plugin-xie-warehouse",
+    "displayName": "Xie 插件仓库"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  }
+}
