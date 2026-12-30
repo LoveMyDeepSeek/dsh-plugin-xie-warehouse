@@ -1,38 +1,38 @@
-# @xie/xie-warehouse — Xie 插件仓库 v1.0.0
+# @xie/xie-warehouse — Xie Plugin Warehouse v1.0.0
 
-从 GitHub 源安装与更新 DSH 插件，展示软件信息、平台/架构兼容性与 GitHub Release 更新日志。WebUI 仅出现在 **插件 → Xie 插件仓库** 自身设置页，不新增侧栏、不改动其他插件页面；无需 GitHub Token。
+Install and update DSH plugins from GitHub sources, inspect software metadata, platform/architecture compatibility, and GitHub Release notes. The WebUI appears only on this plugin's own settings page (**Plugins → Xie Plugin Warehouse**), with no sidebar entry and no changes to other plugin pages. No GitHub Token is required.
 
-## 安装
+## Installation
 
-将 `dist/xie-xie-warehouse-1.0.0.tgz` 的绝对路径填入 **插件 → 添加插件**，启用后打开 **插件 → Xie 插件仓库** 即可使用设置页。
+Add the absolute path of `dist/xie-xie-warehouse-1.0.0.tgz` in **Plugins → Add Plugin**, enable it, then open **Plugins → Xie Plugin Warehouse** to use the settings page.
 
-也可通过 Agent 工具调用：
+Agent tools are also available:
 
-- `warehouse_status`：读取缓存快照、源列表、当前环境、本地插件版本与自动检查设置
-- `warehouse_check`：强制/缓存刷新检查，返回软件信息、兼容性、远端版本、Release 摘要
-- `warehouse_add_source` / `warehouse_remove_source`：增删 GitHub 源
-- `warehouse_install`：安装/更新一个兼容插件
-- `warehouse_update_all`：更新全部兼容插件
-- `warehouse_release_notes`：查看某源最近 Release 更新日志
+- `warehouse_status`: cached snapshot, sources, runtime, local plugin versions, and auto-check settings
+- `warehouse_check`: cached or forced refresh, returning software metadata, compatibility, remote versions, and Release summaries
+- `warehouse_add_source` / `warehouse_remove_source`: add or remove GitHub sources
+- `warehouse_install`: install or update one compatible plugin
+- `warehouse_update_all`: update all compatible plugins
+- `warehouse_release_notes`: read recent Release notes for a source
 
-默认 3 个源：新会话、桥接、xie-warehouse。
+Default sources: new-session, session-chat-bridge, and xie-warehouse.
 
-## WebUI 功能
+## WebUI
 
-- 打开插件设置页时直接读取 Host 缓存快照，无需每次手动刷新；无缓存时自动检查一次。
-- 显示本地版本、远端版本、平台/架构兼容性、是否可更新与 Release 更新日志。
-- 可添加/删除 GitHub 源，保存自动检查、自动安装、包含预发布与缓存间隔等设置。
-- 支持安装、更新、全部更新；按钮状态、成功/失败提示直接显示在页面内。
+- Opening the settings page loads the Host cached snapshot immediately; if no cache exists, it runs one check automatically. No manual refresh is required on every open.
+- Displays local version, remote version, platform/architecture compatibility, update availability, and Release notes.
+- Add or remove GitHub sources and save settings for auto-check, auto-install, prerelease inclusion, and cache interval.
+- Install, update, and update-all actions show button status and success/failure notices directly on the page.
 
-## 原始清单/软件信息
+## Source Metadata
 
-源仓库根目录建议放 `dsh-warehouse.json`，字段：`name`、`id`、`version`、`displayName`、`description`、`features`、`platforms`、`architectures`、`dsh`、`assetPrefix`。优先 raw 读取，失败回退 API，再回退 `package.json`/`README.md`。
+A source repository should place `dsh-warehouse.json` at its root with fields such as `name`, `id`, `version`, `displayName`, `description`, `features`, `platforms`, `architectures`, `dsh`, and `assetPrefix`. The Host reads raw GitHub content first, falls back to the GitHub API, then to `package.json` / `README.md`.
 
-## 配置字段
+## Configuration
 
-`sources`、`apiBase`、`cacheTtlMs`、`autoCheckIntervalMs`、`fetchTimeoutMs`、`installTimeoutMs`、`autoCheckEnabled`、`allowAutoInstall`、`includePrerelease`。无 Token 字段。
+`sources`, `apiBase`, `cacheTtlMs`, `autoCheckIntervalMs`, `fetchTimeoutMs`, `installTimeoutMs`, `autoCheckEnabled`, `allowAutoInstall`, `includePrerelease`. There is no Token field.
 
-## 平台与运行时
+## Platform and Runtime
 
-- 元数据与 Release 资产匹配 `win32`、`darwin`、`linux` 与 `x64`、`arm64`。
-- 安装/更新通过 DSH 官方 `pluginManager.installBundle()` 执行；宿主需提供可用的 pnpm 运行时。
+- Metadata and Release assets match `win32`, `darwin`, `linux` and `x64`, `arm64`.
+- Installation and updates go through DSH's official `pluginManager.installBundle()`; the Host must provide a working pnpm runtime.
