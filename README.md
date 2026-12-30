@@ -1,10 +1,10 @@
-# @xie/xie-warehouse — Xie Plugin Warehouse v1.0.0
+# @xie/xie-warehouse — Xie Plugin Warehouse v1.0.1
 
 Install and update DSH plugins from GitHub sources, inspect software metadata, platform/architecture compatibility, and GitHub Release notes. The WebUI appears only on this plugin's own settings page (**Plugins → Xie Plugin Warehouse**), with no sidebar entry and no changes to other plugin pages. No GitHub Token is required.
 
 ## Installation
 
-Add the absolute path of `dist/xie-xie-warehouse-1.0.0.tgz` in **Plugins → Add Plugin**, enable it, then open **Plugins → Xie Plugin Warehouse** to use the settings page.
+Add the absolute path of `dist/xie-xie-warehouse-1.0.1.tgz` in **Plugins → Add Plugin**, enable it, then open **Plugins → Xie Plugin Warehouse** to use the settings page.
 
 Agent tools are also available:
 
@@ -34,5 +34,5 @@ A source repository should place `dsh-warehouse.json` at its root with fields su
 
 ## Platform and Runtime
 
-- Metadata and Release assets match `win32`, `darwin`, `linux` and `x64`, `arm64`.
+- Metadata and Release assets match `win32`, `darwin`, `linux` (and Android accepts Linux-targeted JavaScript bundles) and `x64`, `arm64`.
 - Installation and updates go through DSH's official `pluginManager.installBundle()`; the Host must provide a working pnpm runtime.
