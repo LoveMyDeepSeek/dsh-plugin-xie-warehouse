@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { checkMetadataCompatibility, detectRuntime, rankAssets } from './platform.js'
 import { requireDshPackage } from './runtime.js'
@@ -12,6 +12,8 @@ const REMOTE_METHOD_NAMES = [
 ]
 
 const DEFAULT_API_BASE = 'https://api.github.com'
+const REGISTRY_REPO = 'LoveMyDeepSeek/dsh-plugin-xie-warehouse'
+const REGISTRY_SOURCES_FILE = 'sources.json'
 const DEFAULT_CACHE_TTL_MS = 10 * 60 * 1000
 const DEFAULT_AUTO_CHECK_INTERVAL_MS = 60 * 60 * 1000
 const DEFAULT_FETCH_TIMEOUT_MS = 15000
@@ -126,7 +128,7 @@ function normalizeSources(raw) {
 function readConfig(rawConfig) {
   const config = rawConfig && typeof rawConfig === 'object' ? rawConfig : {}
   return {
-    sources: normalizeSources(config.sources),
+    sources: [],
     apiBase: typeof config.apiBase === 'string' && config.apiBase.trim() ? config.apiBase.trim().replace(/\/+$/, '') : DEFAULT_API_BASE,
     cacheTtlMs: positiveInt(config.cacheTtlMs, DEFAULT_CACHE_TTL_MS, 1000),
     autoCheckIntervalMs: positiveInt(config.autoCheckIntervalMs, DEFAULT_AUTO_CHECK_INTERVAL_MS, 60000),
@@ -140,7 +142,7 @@ function readConfig(rawConfig) {
 
 function publicConfig(config) {
   return {
-    sources: config.sources.map(source => ({ repo: source.repo, enabled: source.enabled !== false })),
+    sources: [],
     apiBase: config.apiBase,
     cacheTtlMs: config.cacheTtlMs,
     autoCheckIntervalMs: config.autoCheckIntervalMs,
@@ -156,7 +158,6 @@ function cacheKey(config) {
   return JSON.stringify([
     config.apiBase,
     config.includePrerelease,
-    config.sources.map(source => `${source.repo}:${source.enabled !== false}`),
   ])
 }
 
@@ -304,6 +305,17 @@ export function apply(ctx, rawConfig = {}) {
         } catch {}
       }
     }
+    if (profileDir) {
+      try {
+        const dirs = readdirSync(join(profileDir, 'node_modules', '@xie'), { withFileTypes: true })
+        for (const entry of dirs) {
+          if (!entry.isDirectory()) continue
+          const pkgPath = join(profileDir, 'node_modules', '@xie', entry.name, 'package.json')
+          const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
+          if (typeof pkg.name === 'string' && typeof pkg.version === 'string') versions.set(pkg.name, pkg.version)
+        }
+      } catch {}
+    }
     try {
       const pkgPath = requireDshPackage('@xie/xie-warehouse/package.json')
       const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
@@ -320,6 +332,9 @@ export function apply(ctx, rawConfig = {}) {
   }
 
   let config = readConfig(rawConfig)
+  let registrySources = []
+  let registryCache = { key: '', expiresAt: 0, sources: [] }
+  let registryInflight = null
   let cache = { key: '', expiresAt: 0, snapshot: null }
   let versionsCache = { at: 0, value: new Map() }
   let versionsInflight = null
@@ -353,15 +368,47 @@ export function apply(ctx, rawConfig = {}) {
     return { ...snapshot, items }
   }
 
+  async function getRegistrySources(force = false) {
+    const key = `${config.apiBase}|${config.includePrerelease}`
+    if (!force && registryCache.key === key && Date.now() < registryCache.expiresAt) {
+      return registryCache.sources
+    }
+    if (registryInflight) return registryInflight
+    registryInflight = (async () => {
+      const rawBase = `https://raw.githubusercontent.com/${REGISTRY_REPO}/main`
+      let list = null
+      const direct = await fetchText(`${rawBase}/${REGISTRY_SOURCES_FILE}`, config.fetchTimeoutMs).then(parseManifestJson).catch(() => null)
+      if (Array.isArray(direct)) list = direct
+      else if (direct && Array.isArray(direct.sources)) list = direct.sources
+      if (list === null) {
+        const api = await fetchJson(`${config.apiBase}/repos/${REGISTRY_REPO}/contents/${REGISTRY_SOURCES_FILE}`, config.fetchTimeoutMs).catch(() => null)
+        if (api && typeof api.content === 'string' && api.encoding === 'base64') {
+          const decoded = parseManifestJson(Buffer.from(api.content, 'base64').toString('utf8'))
+          if (Array.isArray(decoded)) list = decoded
+          else if (decoded && Array.isArray(decoded.sources)) list = decoded.sources
+        }
+      }
+      const sources = normalizeSources(Array.isArray(list) ? list : [])
+      registrySources = sources
+      registryCache = { key, expiresAt: Date.now() + config.cacheTtlMs, sources }
+      return sources
+    })().finally(() => { registryInflight = null })
+    return registryInflight
+  }
+
+  function activeSources() {
+    return registrySources
+  }
+
   async function saveConfig(patch) {
     if (!patch || typeof patch !== 'object') throw new Error('缺少配置字段')
+    if ('sources' in patch) throw new Error('插件源仅从 GitHub 仓库 sources.json 获取，不能写入插件配置')
     const entry = ctx.fiber?.entry
     const editor = configEditor
     if (entry === undefined || !editor || typeof editor.edit !== 'function') {
       throw new Error('当前配置无法保存，请手动编辑 cordis.patch.yml')
     }
-    const next = { ...config }
-    if (Array.isArray(patch.sources)) next.sources = normalizeSources(patch.sources)
+    const next = { ...config, sources: [] }
     for (const key of ['apiBase', 'cacheTtlMs', 'autoCheckIntervalMs', 'fetchTimeoutMs', 'installTimeoutMs']) {
       if (patch[key] === undefined) continue
       if (key === 'apiBase') {
@@ -376,25 +423,23 @@ export function apply(ctx, rawConfig = {}) {
     await editor.edit(entry, current => ({ ...(current || {}), ...publicConfig(next) }))
     config = readConfig(next)
     cache = { key: '', expiresAt: 0, snapshot: null }
+    registryCache = { key: '', expiresAt: 0, sources: [] }
     restartTimer()
     return { saved: true, config: publicConfig(config) }
   }
 
   async function addSource(input) {
     const repo = parseRepo(input?.repo || input?.url || (typeof input === 'string' ? input : ''))
-    if (!repo) throw new Error('请输入有效的 GitHub 仓库地址，如 https://github.com/owner/repo')
-    const sources = config.sources.filter(item => item.repo.toLowerCase() !== repo.toLowerCase())
-    sources.push({ repo, enabled: input?.enabled !== false })
-    await saveConfig({ sources })
-    return { saved: true, repo, sources: publicConfig(config).sources }
+    if (repo !== REGISTRY_REPO) {
+      throw new Error(`只允许添加仓库源 https://github.com/${REGISTRY_REPO}`)
+    }
+    await getRegistrySources(true)
+    await checkNow(true)
+    return { saved: true, repo, sources: activeSources() }
   }
 
   async function removeSource(input) {
-    const repo = parseRepo(input?.repo || input?.url || (typeof input === 'string' ? input : ''))
-    if (!repo) throw new Error('请输入有效的 GitHub 仓库地址')
-    const sources = config.sources.filter(item => item.repo.toLowerCase() !== repo.toLowerCase())
-    await saveConfig({ sources })
-    return { saved: true, repo, sources: publicConfig(config).sources }
+    throw new Error('插件源仅由 GitHub 仓库 sources.json 管理，不能在此删除')
   }
 
   async function inspectSource(source, versions, runtime) {
@@ -514,17 +559,26 @@ export function apply(ctx, rawConfig = {}) {
     const runtime = detectRuntime()
     const versions = await getVersions(force)
     if (!force && cache.key === key && cache.snapshot && Date.now() < cache.expiresAt) {
-      return { ...withLocalVersions(cache.snapshot, versions), fromCache: true, runtime, config: publicConfig(config) }
+      if (!registrySources.length) await getRegistrySources(false)
+      return {
+        ...withLocalVersions(cache.snapshot, versions),
+        fromCache: true,
+        runtime,
+        config: { ...publicConfig(config), sources: registrySources },
+        sources: registrySources,
+      }
     }
     if (inflight) return inflight
     inflight = (async () => {
-      const enabled = config.sources.filter(source => source.enabled !== false)
+      if (!registrySources.length || force) await getRegistrySources(force)
+      const enabled = activeSources().filter(source => source.enabled !== false)
       const items = await Promise.all(enabled.map(source => inspectSource(source, versions, runtime)))
       const snapshot = {
         checkedAt: new Date().toISOString(),
         items,
         runtime,
-        config: publicConfig(config),
+        config: { ...publicConfig(config), sources: registrySources },
+        sources: registrySources,
       }
       cache = { key, expiresAt: Date.now() + config.cacheTtlMs, snapshot }
       lastCheckedAt = snapshot.checkedAt
@@ -712,6 +766,9 @@ export function apply(ctx, rawConfig = {}) {
 
   class XieWarehouseService {
     async status() {
+      if (!cache.snapshot) {
+        await checkNow(false).catch(() => {})
+      }
       const versions = await getVersions(false)
       const base = cache.snapshot
         ? withLocalVersions(cache.snapshot, versions)
@@ -720,11 +777,12 @@ export function apply(ctx, rawConfig = {}) {
         checkedAt: lastCheckedAt,
         items: base.items,
         runtime: detectRuntime(),
-        config: publicConfig(config),
+        config: { ...publicConfig(config), sources: registrySources },
+        sources: registrySources,
         busy: Boolean(inflight),
       }
     }
-    listSources() { return publicConfig(config).sources }
+    listSources() { return activeSources() }
     addSource(input) { return addSource(input) }
     removeSource(input) { return removeSource(input) }
     checkNow(options) { return checkNow(options) }
