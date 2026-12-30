@@ -1,0 +1,18 @@
+{
+  "name": "@xie/xie-warehouse",
+  "id": "dsh-plugin-xie-warehouse",
+  "version": "1.0.0",
+  "displayName": "Xie 插件仓库",
+  "description": "从 GitHub 源安装与更新 DSH 插件，展示软件信息、平台兼容性与 Release 更新日志。",
+  "features": [
+    "添加/删除 GitHub 仓库源",
+    "读取 dsh-warehouse.json 或 package.json 软件信息",
+    "多源平台与架构兼容判断",
+    "GitHub Release 更新日志展示",
+    "安装、更新、全部更新与可选自动检查"
+  ],
+  "platforms": ["win32", "darwin", "linux"],
+  "architectures": ["x64", "arm64"],
+  "dsh": ">=0.4.0-rc.1",
+  "assetPrefix": "xie-xie-warehouse-"
+}
