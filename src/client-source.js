@@ -12,10 +12,10 @@ export async function apply(ctx, require, descriptors) {
 
   const zh = {
     'title': 'Xie 插件仓库',
-    'subtitle': '添加 GitHub 源，查看软件信息、平台兼容性与更新日志，安装或更新 DSH 插件。',
+    'subtitle': '从 GitHub 仓库清单读取插件源，查看软件信息、平台兼容性与更新日志，安装或更新 DSH 插件。',
     'sources': 'GitHub 源',
-    'addSource': '添加源',
-    'sourcePlaceholder': 'https://github.com/owner/repo',
+    'addSource': '绑定仓库',
+    'sourcePlaceholder': 'https://github.com/LoveMyDeepSeek/dsh-plugin-xie-warehouse',
     'remove': '删除',
     'refresh': '刷新检查',
     'refreshing': '正在检查…',
@@ -51,16 +51,16 @@ export async function apply(ctx, require, descriptors) {
     'installedOk': '已安装/更新到 {version}',
     'restartRequired': '重启 DSH 后生效',
     'checkedAt': '上次检查：{time}',
-    'empty': '还没有添加 GitHub 源，请在“源设置”中添加。',
+    'empty': '仓库清单为空，请在 https://github.com/LoveMyDeepSeek/dsh-plugin-xie-warehouse 的 sources.json 中配置源。',
     'noCompatible': '没有适配当前环境的资产',
     'metadataSource': '信息来源',
   }
   const en = {
     'title': 'Xie Plugin Warehouse',
-    'subtitle': 'Add GitHub sources, inspect software metadata and platform compatibility, read release notes, and install or update DSH plugins.',
+    'subtitle': 'Read the source list from the GitHub registry repository, inspect software metadata and compatibility, read release notes, and install or update DSH plugins.',
     'sources': 'GitHub sources',
-    'addSource': 'Add source',
-    'sourcePlaceholder': 'https://github.com/owner/repo',
+    'addSource': 'Bind repository',
+    'sourcePlaceholder': 'https://github.com/LoveMyDeepSeek/dsh-plugin-xie-warehouse',
     'remove': 'Remove',
     'refresh': 'Check now',
     'refreshing': 'Checking…',
@@ -96,7 +96,7 @@ export async function apply(ctx, require, descriptors) {
     'installedOk': 'Installed/updated to {version}',
     'restartRequired': 'Restart DSH to activate',
     'checkedAt': 'Last check: {time}',
-    'empty': 'No GitHub sources yet. Add one in Source settings.',
+    'empty': 'Registry is empty. Configure sources.json in https://github.com/LoveMyDeepSeek/dsh-plugin-xie-warehouse.',
     'noCompatible': 'No asset matches this runtime',
     'metadataSource': 'Metadata from',
   }
@@ -329,7 +329,7 @@ export async function apply(ctx, require, descriptors) {
     if (view === 'summary') return t('title')
 
     const items = snapshot?.items || []
-    const sources = snapshot?.config?.sources || []
+    const sources = snapshot?.sources || []
     const runtime = snapshot?.runtime || {}
     const pending = items.filter(item => item.compatible && item.updateAvailable && item.downloadUrl).length
 
@@ -381,13 +381,7 @@ export async function apply(ctx, require, descriptors) {
             )
           ),
           sources.map(source => h('div', { className: 'xie-wh-source-row', key: source.repo },
-            h('span', null, source.repo),
-            h('button', {
-              type: 'button',
-              className: 'xie-wh-btn',
-              disabled: saving,
-              onClick: () => void doRemoveSource(source.repo),
-            }, t('remove'))
+            h('span', null, source.repo)
           )),
           h('label', { className: 'xie-wh-toggle' },
             h('input', {
