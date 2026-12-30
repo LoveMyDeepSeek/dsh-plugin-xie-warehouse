@@ -371,6 +371,7 @@ export function apply(ctx, rawConfig = {}) {
   async function getRegistrySources(force = false) {
     const key = `${config.apiBase}|${config.includePrerelease}`
     if (!force && registryCache.key === key && Date.now() < registryCache.expiresAt) {
+      registrySources = registryCache.sources
       return registryCache.sources
     }
     if (registryInflight) return registryInflight
@@ -766,7 +767,7 @@ export function apply(ctx, rawConfig = {}) {
 
   class XieWarehouseService {
     async status() {
-      if (!cache.snapshot) {
+      if (!cache.snapshot || !registrySources.length) {
         await checkNow(false).catch(() => {})
       }
       const versions = await getVersions(false)
