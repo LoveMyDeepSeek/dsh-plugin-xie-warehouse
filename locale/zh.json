@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Xie 插件仓库",
+    "description": "从 GitHub 源安装与更新 DSH 插件，展示软件信息、平台架构兼容性与 GitHub Release 更新日志。WebUI 仅出现在插件自身设置页，无需 GitHub Token。",
+    "detail": "docs/DETAIL.md"
+  }
+}
