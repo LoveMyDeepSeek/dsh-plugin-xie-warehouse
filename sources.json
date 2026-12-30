@@ -1,0 +1,6 @@
+[
+  { "repo": "LoveMyDeepSeek/dsh-plugin-new-session", "enabled": true },
+  { "repo": "LoveMyDeepSeek/dsh-plugin-session-chat-bridge", "enabled": true },
+  { "repo": "LoveMyDeepSeek/dsh-plugin-xie-warehouse", "enabled": true },
+  { "repo": "LoveMyDeepSeek/dsh-plugin-diy-prompts", "enabled": true }
+]
