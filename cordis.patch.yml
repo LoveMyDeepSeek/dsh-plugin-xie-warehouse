@@ -3,13 +3,6 @@
       name: '@xie/xie-warehouse'
       inject: ['pluginManager', 'configEditor']
       config:
-        sources:
-          - repo: 'LoveMyDeepSeek/dsh-plugin-new-session'
-            enabled: true
-          - repo: 'LoveMyDeepSeek/dsh-plugin-session-chat-bridge'
-            enabled: true
-          - repo: 'LoveMyDeepSeek/dsh-plugin-xie-warehouse'
-            enabled: true
         cacheTtlMs: 600000
         autoCheckIntervalMs: 3600000
         autoCheckEnabled: false
