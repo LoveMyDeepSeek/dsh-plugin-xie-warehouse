@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Xie Plugin Warehouse",
+    "description": "Install and update DSH plugins from GitHub sources, showing software metadata, platform/architecture compatibility and GitHub Release notes. WebUI only in the plugin's own settings page; no GitHub token needed.",
+    "detail": "docs/DETAIL.md"
+  }
+}
