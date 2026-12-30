@@ -1,4 +1,4 @@
-# Xie Plugin Warehouse v1.0.2
+# Xie Plugin Warehouse v1.0.3
 
 Install and update DSH plugins from GitHub sources, inspect software metadata, platform/architecture compatibility, and GitHub Release notes. The WebUI appears only on this plugin's own settings page (`plugins.bundle.config`, key `@xie/xie-warehouse`), with no sidebar entry and no changes to other plugin pages.
 
