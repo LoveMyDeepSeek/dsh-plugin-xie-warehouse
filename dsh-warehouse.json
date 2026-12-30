@@ -1,7 +1,7 @@
 {
   "name": "@xie/xie-warehouse",
   "id": "dsh-plugin-xie-warehouse",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "displayName": "Xie 插件仓库",
   "description": "从 GitHub 源安装与更新 DSH 插件，展示软件信息、平台兼容性与 Release 更新日志。",
   "features": [
