@@ -211,21 +211,21 @@ export async function apply(ctx, require, descriptors) {
       }
     }, [busy, call, syncSettings, t])
 
+    const bootPromise = useRef(null)
     useEffect(() => {
       let active = true
-      call('status').then(status => {
+      if (!bootPromise.current) {
+        bootPromise.current = call('status').catch(() => null)
+      }
+      bootPromise.current.then(status => {
         if (!active || !mounted.current || !status) return
         if (Array.isArray(status.items) && status.items.length) {
-          setSnapshot({ ...status, config: status.config || {} })
+          setSnapshot({ ...status, config: status.config || {}, sources: status.sources || [] })
           syncSettings(status.config)
-        } else {
-          void doCheck(false, true)
         }
-      }).catch(() => {
-        if (active && mounted.current) void doCheck(false, true)
       })
       return () => { active = false }
-    }, [call, doCheck, syncSettings])
+    }, [call, syncSettings])
 
 
     const doAddSource = useCallback(async () => {
