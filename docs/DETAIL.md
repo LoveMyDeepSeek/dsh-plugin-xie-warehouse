@@ -1,4 +1,4 @@
-# Xie Plugin Warehouse v1.0.0
+# Xie Plugin Warehouse v1.0.1
 
 Install and update DSH plugins from GitHub sources, inspect software metadata, platform/architecture compatibility, and GitHub Release notes. The WebUI appears only on this plugin's own settings page (`plugins.bundle.config`, key `@xie/xie-warehouse`), with no sidebar entry and no changes to other plugin pages.
 
@@ -31,7 +31,7 @@ Default sources: `LoveMyDeepSeek/dsh-plugin-new-session`, `LoveMyDeepSeek/dsh-pl
 
 ## Source Metadata and Platform Matching
 
-The Host prefers `raw.githubusercontent.com` for root `dsh-warehouse.json`, falls back to the GitHub API, and finally to `package.json` and `README.md`. It combines the runtime platform/architecture, metadata `platforms/architectures/dsh`, and Release `.tgz` asset name scoring to avoid installing incompatible packages.
+The Host prefers `raw.githubusercontent.com` for root `dsh-warehouse.json`, falls back to the GitHub API, and finally to `package.json` and `README.md`. It combines the runtime platform/architecture, metadata `platforms/architectures/dsh`, and Release `.tgz` asset name scoring to avoid installing incompatible packages. On Android (`process.platform === 'android'`), Linux-targeted JavaScript bundles are accepted as compatible.
 
 ## Auto Check
 
