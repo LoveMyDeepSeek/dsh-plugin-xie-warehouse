@@ -4,6 +4,12 @@ const PLATFORM_ALIASES = {
   win32: ['win32', 'windows', 'win', 'win64', 'windows-x64', 'windows-amd64', 'win-x64', 'win-amd64', 'win-arm64', 'windows-arm64'],
   darwin: ['darwin', 'macos', 'mac', 'osx', 'macosx', 'darwin-arm64', 'darwin-x64', 'mac-arm64', 'mac-x64'],
   linux: ['linux', 'linux-x64', 'linux-amd64', 'linux-arm64', 'linux-aarch64', 'linux-gnu', 'linux-musl'],
+  android: ['android', 'android-arm64', 'android-x64', 'android-aarch64', 'android-x86_64'],
+}
+
+/** Node reports process.platform === 'android' on Android; Android accepts Linux-targeted JS bundles. */
+const RUNTIME_PLATFORM_FAMILIES = {
+  android: ['android', 'linux'],
 }
 
 const ARCH_ALIASES = {
@@ -67,9 +73,13 @@ function normalizeList(value) {
   return list.map(item => String(item || '').trim().toLowerCase()).filter(Boolean)
 }
 
+function runtimePlatforms(actual) {
+  return RUNTIME_PLATFORM_FAMILIES[actual] || [actual]
+}
+
 function matchAliases(expected, actual, aliases) {
   const normalized = expected.map(item => aliases[item] || [item]).flat()
-  return normalized.includes(actual)
+  return runtimePlatforms(actual).some(platform => normalized.includes(platform))
 }
 
 export function checkMetadataCompatibility(metadata, runtime = detectRuntime()) {
@@ -99,10 +109,12 @@ export function scoreAsset(assetName, runtime = detectRuntime(), metadata = {}) 
 
   let platformScore = 0
   if (target.platforms.length > 0) {
-    if (!target.platforms.includes(runtime.platform)) {
+    const runtimePlatformsForAsset = runtimePlatforms(runtime.platform)
+    const matchedRuntimePlatform = runtimePlatformsForAsset.find(platform => target.platforms.includes(platform))
+    if (!matchedRuntimePlatform) {
       reasons.push(`资产平台 ${target.platforms.join('/')} 与当前 ${runtime.platform} 不匹配`)
     } else {
-      platformScore = 10 - target.platforms.length + scoreTokenMatch(target.tokens, PLATFORM_ALIASES[runtime.platform])
+      platformScore = 10 - target.platforms.length + scoreTokenMatch(target.tokens, PLATFORM_ALIASES[matchedRuntimePlatform] || [])
     }
   } else if (allowedPlatforms.length > 0) {
     if (!matchAliases(allowedPlatforms, runtime.platform, PLATFORM_ALIASES)) {
